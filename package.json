@@ -11,13 +11,13 @@
   },
   "private": true,
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.802.0",
-    "@centrapay/swift-parser": "^1.0.1",
-    "dotenv": "^16.5.0",
-    "express": "^5.1.0",
-    "jsdom": "^26.1.0",
-    "mailparser": "^3.7.2",
-    "pg": "^8.15.6",
-    "sutando": "^1.7.1"
+    "@aws-sdk/client-s3": "^3.1184.0",
+    "@centrapay/swift-parser": "^1.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsdom": "^31.0.1",
+    "mailparser": "3.9.3",
+    "pg": "^8.23.1",
+    "sutando": "^1.7.4"
   }
 }

@@ -100,7 +100,6 @@ function parse(xmlText) {
     const accountMovement = accountMovements[0];
     const account = querySelectorDirectChild(accountMovement, 'Account');
     const iban = getQueryText(account, 'IBAN');
-    const currency = getQueryText(account, 'CCY');
 
     let result = '';
 
@@ -109,23 +108,24 @@ function parse(xmlText) {
     }
 
     let previousDate = null;
+    let previousCurrency = null;
     let balance = 0;
     let index = 0;
 
-    function getBalance(date) {
+    function getBalance(date, currency) {
         return `C${formatDate(date)}${currency}${formatAmount(balance.toFixed(2))}`;
     }
 
-    function printHeader(statementDate, balanceDate = statementDate) {
+    function printHeader(statementDate, currency, balanceDate = statementDate) {
         out(`:20:${formatDate(statementDate)}`);
         out(`:25:${iban}`);
         out(`:28:${zeroPad(statementDate.getMonth() + 1)}/${zeroPad(statementDate.getDate())}`);
-        out(`:60F:${getBalance(balanceDate)}`);
+        out(`:60F:${getBalance(balanceDate, currency)}`);
     }
 
-    function printFooter(balanceDate) {
-        out(`:62F:${getBalance(balanceDate)}`);
-        out(`:64:${getBalance(balanceDate)}`);
+    function printFooter(balanceDate, currency) {
+        out(`:62F:${getBalance(balanceDate, currency)}`);
+        out(`:64:${getBalance(balanceDate, currency)}`);
         out('-');
     }
 
@@ -139,6 +139,7 @@ function parse(xmlText) {
         }
 
         const amount = getQueryText(accountMovement, 'Amount');
+        const currency = getQueryText(accountMovement, 'CCY');
         const gppReference = getQueryText(accountMovement, 'GppReference', true);
         const movementFunctionalType = getQueryText(accountMovement, 'MovementFunctionalType');
         const hasGppReference = gppReference !== null;
@@ -160,20 +161,28 @@ function parse(xmlText) {
         const oppositeBic = hasDocument ? getQueryText(movementDocument, oppositeBicKey) : null;
 
         if (index === 0) {
-            printHeader(paymentDate);
+            printHeader(paymentDate, currency);
             previousDate = paymentDate;
+            previousCurrency = currency;
         }
 
         const dateChanged = previousDate.getTime() !== paymentDate.getTime();
+        const currencyChanged = previousCurrency === 'BGN' && currency === 'EUR';
 
-        if (dateChanged) {
-            printFooter(previousDate);
+        if (dateChanged || currencyChanged) {
+            printFooter(previousDate, previousCurrency);
         }
 
         previousDate = paymentDate;
+        previousCurrency = currency;
+
+        if (currencyChanged) {
+            // Welcome to the Eurozone, Bulgaria!
+            balance /= 1.95583;
+        }
 
         if (dateChanged) {
-            printHeader(paymentDate);
+            printHeader(paymentDate, currency);
         }
 
         const transactionType = movementType.substring(0, 1);
@@ -232,7 +241,7 @@ function parse(xmlText) {
         const isLast = index + 1 === accountMovementsLength;
 
         if (isLast) {
-            printFooter(paymentDate);
+            printFooter(paymentDate, currency);
         }
 
         index++;
